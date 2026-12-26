@@ -656,7 +656,7 @@ function openSettings(firstRun = false) {
       <div class="box">
         <h4>📲 Reminders on this phone</h4>
         <p>Reminders are delivered by the free <b>ntfy</b> app. Do this once:</p>
-        <p>1. Install <b>ntfy</b> from the Play Store.<br>2. Open it, tap <b>+</b>, paste the code below as the topic, and tap Subscribe.<br>3. Tap <b>Send test</b> to check it works.</p>
+        <p>1. Install <b>ntfy</b> from the Play Store.<br>2. Open it, tap <b>+</b>, paste the code below as the topic, and tap Subscribe.<br>3. Tap <b>Send test</b>. It should arrive within about a minute.</p>
         <div class="code" id="topic">${esc(prof?.ntfy_topic || "")}</div>
         <div class="row wrap">
           <button class="btn secondary small" id="copy-topic">Copy code</button>
@@ -693,13 +693,18 @@ function openSettings(firstRun = false) {
     $("#close", sheet).onclick = closeSheet;
     $("#copy-topic", sheet).onclick = () => copy(prof.ntfy_topic, "Code copied. Paste it in ntfy.");
     $$("#copy-link", sheet).forEach((b) => (b.onclick = () => copy(setupLink(), "Setup link copied")));
+    // The test goes through the same path as real reminders: a reminder due now,
+    // which the database's every-minute job sends to ntfy.
     $("#test", sheet).onclick = async () => {
-      try {
-        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(prof.ntfy_topic)}?title=${encodeURIComponent("Homebase")}&tags=bell`, {
-          method: "POST", body: "Notifications are working 🎉",
-        });
-        toast(res.ok ? "Sent! Check your notifications." : "ntfy didn't accept it. Try again in a minute.");
-      } catch { toast("Couldn't reach ntfy. Are you online?"); }
+      const btn = $("#test", sheet); btn.disabled = true;
+      const { error } = await sb.from("reminders").insert({
+        message: "Notifications are working 🎉", remind_at: new Date().toISOString(),
+        recipients: [me.id], repeat: "none", link: APP_LINK,
+      });
+      btn.disabled = false;
+      if (error) return toast("Couldn't send the test: " + error.message, 5000);
+      toast("Test sent. It should arrive within about a minute.", 5000);
+      scheduleRefresh();
     };
     $("#save-name", sheet).onclick = async () => {
       const name = $("#name", sheet).value.trim();
