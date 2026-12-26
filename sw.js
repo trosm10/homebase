@@ -1,6 +1,6 @@
 // Keeps the app shell available so it opens instantly (and offline).
 // Data always comes live from Supabase.
-const CACHE = "homebase-v2";
+const CACHE = "homebase-v3";
 const SHELL = [
   "./", "index.html", "styles.css", "app.js", "config.js", "manifest.webmanifest",
   "icons/icon-192.png", "icons/icon-512.png"
